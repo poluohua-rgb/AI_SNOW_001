@@ -193,6 +193,24 @@ export class Fence {
     return { x: z.x + Math.cos(a) * z.r, z: z.z + Math.sin(a) * z.r, a, dir: z.dir };
   }
 
+  /**
+   * Distance from a point to the nearest standing stretch of wall, or -1 when
+   * the point is outside every closed zone. Used to keep the player on thawed ground.
+   */
+  clearance(x, zc) {
+    let inside = false, best = 1e9;
+    const closed = this.zones.filter((z) => z.state === 'closed');
+    for (const z of closed) {
+      const d = Math.hypot(x - z.x, zc - z.z);
+      if (d < z.r) inside = true;
+      if (d < 1e-6) continue;
+      const bx = z.x + ((x - z.x) / d) * z.r, bz = z.z + ((zc - z.z) / d) * z.r;
+      if (closed.some((o) => o !== z && Math.hypot(bx - o.x, bz - o.z) < o.r - 0.02)) continue;
+      best = Math.min(best, Math.abs(d - z.r));
+    }
+    return inside ? best : -1;
+  }
+
   inside(x, zc) {
     for (const z of this.zones) if (z.state === 'closed' && Math.hypot(x - z.x, zc - z.z) < z.r) return true;
     return false;

@@ -122,6 +122,7 @@ window.__ready = (async () => {
   await Promise.all([document.fonts.load('30px "Russo One"'), document.fonts.load('30px "Lilita One"')]);
   fit();
   build();
+  fit();
   hud.redrawLogos();
   draw();
   if (params.has('t')) { playing = false; window.__seek(parseFloat(params.get('t'))); }
@@ -132,7 +133,20 @@ window.__ready = (async () => {
 document.getElementById('btn-replay').onclick = restart;
 const bs = document.getElementById('btn-sound');
 bs.onclick = () => { bs.textContent = '声音：' + (sound.toggle(game ? game.time : 0) ? '开' : '关'); };
-const bm = document.getElementById('btn-mode');
-const showMode = () => { bm.textContent = '模式：' + (mode === 'play' ? '试玩' : '回放'); };
-bm.onclick = () => { mode = mode === 'play' ? 'replay' : 'play'; showMode(); restart(); };
-showMode();
+const tabs = { replay: document.getElementById('mode-replay'), play: document.getElementById('mode-play') };
+const tip = document.getElementById('tip');
+const TIPS = {
+  replay: '正在按参考视频自动回放。点“自己操作”可以亲自控制角色。',
+  play: '移动：WASD / 方向键，或按住画面拖动。停在树旁自动砍树，按画面里的提示建围栏、升级。',
+};
+function setMode(m, force = false) {
+  if (m === mode && !force) return;
+  mode = m;
+  for (const k in tabs) { tabs[k].classList.toggle('on', k === mode); tabs[k].setAttribute('aria-selected', k === mode); }
+  tip.textContent = TIPS[mode];
+  if (game) { fit(); restart(); }
+}
+tabs.replay.onclick = () => setMode('replay');
+tabs.play.onclick = () => setMode('play');
+setMode(mode, true);
+window.__setMode = setMode;

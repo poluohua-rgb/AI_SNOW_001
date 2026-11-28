@@ -1,7 +1,8 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" translate="no">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AI_SNOW_001</title>
 <link rel="icon" href="data:,">
@@ -10,6 +11,17 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div id="bar">
+  <div id="bar-row">
+    <div id="mode" role="tablist" aria-label="模式">
+      <button id="mode-replay" type="button" role="tab" title="按参考视频逐拍自动播放">自动回放</button>
+      <button id="mode-play" type="button" role="tab" title="自己控制角色砍树、建围栏、升级">自己操作</button>
+    </div>
+    <button id="btn-replay" type="button">重新开始</button>
+    <button id="btn-sound" type="button">声音：关</button>
+  </div>
+  <div id="tip"></div>
+</div>
 <div id="frame">
   <div id="stage">
     <canvas id="gl" width="720" height="900"></canvas>
@@ -19,11 +31,6 @@
     <div id="flash"></div>
     <div id="hint"></div>
   </div>
-</div>
-<div id="bar">
-  <button id="btn-replay" type="button">&#8635; 重播</button>
-  <button id="btn-sound" type="button">声音：关</button>
-  <button id="btn-mode" type="button" title="在按视频逐拍回放与自己操作之间切换">模式：回放</button>
 </div>
 <script type="module" src="src/main.js"></script>
 </body>
