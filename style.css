@@ -37,6 +37,9 @@ body.clean { background: #dee8f0; }
 /* end card */
 #end { opacity: 0; }
 #end .scene { position: absolute; left: 0; top: 0; width: 720px; height: 900px; }
+#end .footage { position: absolute; left: 0; top: 0; width: 720px; height: 900px; object-fit: fill; background: #000; display: none; }
+#end.footage .footage { display: block; }
+#end.footage > :not(.footage) { display: none; }
 #end .title { position: absolute; left: 110px; top: 20px; width: 500px; height: 190px; }
 #end .cta { position: absolute; left: 0; width: 720px; top: 746px; text-align: center; font-size: 49px; letter-spacing: 0.2px; -webkit-text-stroke: 1.2px #eaf4ff; color: #eef6ff;
   background: linear-gradient(#ffffff 20%, #cfe6ff 55%, #9cc4f2 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
@@ -55,4 +58,5 @@ body.clean { background: #dee8f0; }
 
 #hint { position: absolute; left: 0; right: 0; bottom: 96px; text-align: center; padding: 0 24px; font: 600 21px/1.35 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; color: #fff; text-shadow: 0 2px 4px rgba(20, 40, 80, 0.85), 0 0 2px rgba(20, 40, 80, 0.9); pointer-events: none; display: none; white-space: pre-line; }
 body.play #hint { display: block; }
+#sound-tip { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); padding: 7px 16px; border-radius: 999px; background: rgba(16, 28, 54, 0.78); color: #fff; font: 600 18px/1.2 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; white-space: nowrap; pointer-events: none; }
 body.play #stage { touch-action: none; cursor: grab; }

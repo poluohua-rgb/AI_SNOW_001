@@ -37,7 +37,7 @@ function fit() {
 addEventListener('resize', fit);
 
 let game, replay, hud, end, snow, control;
-const sound = new Sound();
+const sound = new Sound(() => (game ? game.time : 0), capture);
 let mode = params.get('play') ? 'play' : 'replay';
 let playing = !capture;
 
@@ -59,7 +59,7 @@ function build() {
 function stepOnce() {
   if (mode === 'replay') {
     game.time += STEP;
-    if (game.time < GAME_END) {
+    if (game.time < GAME_END - 1e-6) {
       replay.update(game, STEP);
       game.step(STEP);
     }
@@ -72,10 +72,10 @@ function stepOnce() {
 
 function draw() {
   const t = game.time;
-  const inEnd = mode === 'replay' ? t >= GAME_END : control.finished;
-  const endT = mode === 'replay' ? t - GAME_END : control.endTime;
+  const inEnd = mode === 'replay' ? t >= GAME_END - 1e-6 : control.finished;
+  const endT = mode === 'replay' ? Math.max(0, t - GAME_END) : control.endTime;
   if (inEnd) {
-    end.render(endT);
+    end.render(endT, playing);
   } else {
     game.render();
   }
@@ -87,37 +87,54 @@ function draw() {
   snow.draw(t, inEnd);
 }
 
-let last = 0, acc = 0;
+let last = 0, acc = 0, away = false;
 function loop(now) {
   requestAnimationFrame(loop);
   if (!playing) return;
-  const dt = Math.min(0.1, (now - last) / 1000 || 0);
+  /* Replay keeps real time on a slow machine by dropping frames; play mode slows down instead, so control stays fine-grained.
+     A pause (hidden tab) is never caught up. */
+  const maxSteps = mode === 'replay' ? 90 : 6;
+  const dt = away ? 0 : Math.min(maxSteps * STEP, (now - last) / 1000 || 0);
+  away = false;
   last = now;
-  acc += dt;
-  let n = 0;
-  while (acc >= STEP && n < 6) {
-    if (mode === 'play' || game.time < TOTAL) { stepOnce(); sound.sync(game, mode); }
-    acc -= STEP; n++;
+  const clock = sound.clock();
+  if (clock !== null) {
+    /* The original sound track is running: the picture follows its clock. */
+    const target = Math.min(clock, TOTAL);
+    let n = 0;
+    while (game.time + STEP <= target + 1e-6 && n < 300) { stepOnce(); n++; }
+    acc = 0;
+    const lead = target - game.time;
+    if (clock < TOTAL && (lead > 0.25 || lead < -0.08)) sound.resync(game.time);
+  } else {
+    acc += dt;
+    let n = 0;
+    while (acc >= STEP && n < maxSteps) {
+      if (mode === 'play' || game.time < TOTAL) { stepOnce(); sound.sync(game, mode); }
+      acc -= STEP; n++;
+    }
+    if (n === maxSteps) acc = 0;
   }
-  if (n === 6) acc = 0;
+  if (mode === 'play' && control.finished) sound.endCard(control.endTime);
   draw();
 }
 
 function restart() {
   build();
-  sound.restart();
+  sound.begin(mode);
   acc = 0;
   draw();
 }
 
 /* deterministic seek, used for frame-by-frame comparison against the reference */
-window.__seek = (t) => {
+window.__seek = async (t) => {
   if (!game || t < game.time - 1e-6) build();
   while (game.time < t - 1e-6) stepOnce();
   draw();
+  await end.settled();
   return game.time;
 };
-window.__state = () => ({ game, control, mode });
+window.__state = () => ({ game, control, mode, sound, end });
 window.__ready = (async () => {
   await Promise.all([document.fonts.load('30px "Russo One"'), document.fonts.load('30px "Lilita One"')]);
   fit();
@@ -126,13 +143,26 @@ window.__ready = (async () => {
   hud.redrawLogos();
   draw();
   if (params.has('t')) { playing = false; window.__seek(parseFloat(params.get('t'))); }
+  if (playing) sound.begin(mode);
   requestAnimationFrame((n) => { last = n; loop(n); });
   return true;
 })();
 
 document.getElementById('btn-replay').onclick = restart;
 const bs = document.getElementById('btn-sound');
-bs.onclick = () => { bs.textContent = '声音：' + (sound.toggle(game ? game.time : 0) ? '开' : '关'); };
+const soundTip = document.getElementById('sound-tip');
+sound.onchange = () => {
+  const held = sound.want && sound.held;
+  bs.textContent = '声音：' + (!sound.want ? '关' : held ? '待开启' : '开');
+  soundTip.style.display = held && playing ? '' : 'none';
+};
+sound.onchange();
+bs.onclick = () => { if (sound.want && sound.held) sound.gesture(); else sound.toggle(); };
+/* Browsers that hold back sound until the page is touched: the first tap or key starts it, at the current position. */
+for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) {
+  addEventListener(ev, (e) => { if (playing && e.target !== bs) sound.gesture(); }, { capture: true });
+}
+document.addEventListener('visibilitychange', () => { away = true; sound.visible(!document.hidden); });
 const tabs = { replay: document.getElementById('mode-replay'), play: document.getElementById('mode-play') };
 const tip = document.getElementById('tip');
 const TIPS = {

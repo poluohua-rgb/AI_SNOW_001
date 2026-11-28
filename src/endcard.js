@@ -4,6 +4,15 @@ import { drawLogo } from './hud.js';
 const W = 720, H = 900;
 const TEXT = 'Whiteout Survival';
 
+/*
+ * The end card is the reference video's own footage: a stream copy of its last 4.5 s
+ * (it has to start on a keyframe, one second before the cut), of which the 105 frames
+ * after the cut are shown. The painted card below is only a fallback for a clip that
+ * fails to load.
+ */
+const CLIP_URL = 'assets/original-endcard.mp4';
+const CLIP_LEAD = 1.0, CLIP_FPS = 30, CLIP_FRAMES = 105;
+
 const rgb = (a, b, k) => `rgb(${Math.round(lerp(a[0], b[0], k))},${Math.round(lerp(a[1], b[1], k))},${Math.round(lerp(a[2], b[2], k))})`;
 
 function offscreen(w, h) {
@@ -367,6 +376,7 @@ export class EndCard {
   constructor(renderer, root) {
     this.root = root;
     root.innerHTML = `
+      <video class="footage" muted playsinline preload="auto"></video>
       <canvas class="scene" width="${W}" height="${H}"></canvas>
       <canvas class="title" width="1000" height="380"></canvas>
       <div class="cta">PLAY FREE NOW</div>
@@ -381,6 +391,20 @@ export class EndCard {
         <svg viewBox="0 0 26 30"><path fill="#00d2ff" d="M2 2.200v25.600L15 15z"/><path fill="#00f076" d="M2 2.200 15 15l4.200-4.200z"/><path fill="#ff3a44" d="M2 27.800 15 15l4.200 4.200z"/><path fill="#ffd500" d="M19.200 10.800 15 15l4.200 4.200 5-2.900c1.100-.7 1.100-1.900 0-2.600z"/></svg>
         <div class="small">GET IT ON</div><div class="big">Google Play</div>
       </div>`;
+    this.video = root.querySelector('.footage');
+    this.video.muted = true;
+    this.footage = false;
+    fetch(CLIP_URL)
+      .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then((buf) => new Promise((ok, bad) => {
+        /* A blob URL can be seeked on any host, with or without range requests. */
+        this.video.src = URL.createObjectURL(new Blob([buf], { type: 'video/mp4' }));
+        this.video.addEventListener('canplaythrough', ok, { once: true });
+        this.video.addEventListener('error', bad, { once: true });
+        this.video.load();
+      }))
+      .then(() => { this.footage = true; root.classList.add('footage'); this.cue(0); })
+      .catch(() => {});
     this.cv = root.querySelector('.scene');
     this.g = this.cv.getContext('2d');
     this.title = root.querySelector('.title');
@@ -442,14 +466,48 @@ export class EndCard {
     this.logoReady = true;
   }
 
-  reset() { this.lastText = null; }
+  reset() { this.lastText = null; if (this.footage) this.cue(0); }
 
   setVisible(v) { this.root.style.opacity = v ? 1 : 0; }
 
-  /* white-out that covers the hard cut */
-  flash(e) { return e < 0 ? 0 : 0.7 * (1 - smooth(prog(e, 0.0, 0.2))); }
+  /* white-out that covers the hard cut of the painted card; the footage cuts hard like the reference */
+  flash(e) { return e < 0 || this.footage ? 0 : 0.7 * (1 - smooth(prog(e, 0.0, 0.2))); }
 
-  render(e) {
+  /** Hold the clip, paused, on frame f after the cut. */
+  cue(f) {
+    const v = this.video, at = CLIP_LEAD + (f + 0.5) / CLIP_FPS;
+    if (!v.paused) v.pause();
+    if (Math.abs(v.currentTime - at) > 1e-3) v.currentTime = at;
+  }
+
+  /** Resolves once the clip shows the frame it was last asked for (frame capture waits on this). */
+  async settled() {
+    const v = this.video;
+    if (!this.footage || this.root.style.opacity === '0') return;
+    if (v.seeking) await new Promise((ok) => v.addEventListener('seeked', ok, { once: true }));
+    await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+  }
+
+  /** Show the footage for e seconds after the cut. Running live it plays; otherwise it is stepped frame by frame. */
+  renderFootage(e, live) {
+    const v = this.video;
+    const f = clamp(Math.floor(e * CLIP_FPS + 1e-4), 0, CLIP_FRAMES - 1);
+    if (!live || f >= CLIP_FRAMES - 1) { this.cue(f); return; }
+    if (v.paused) {
+      this.cue(f);
+      v.playbackRate = 1;
+      v.play().catch(() => {});
+      return;
+    }
+    if (v.seeking) return;
+    /* Keep the clip on the timeline by nudging its speed; seek only when it is far off. */
+    const off = v.currentTime - (CLIP_LEAD + e);
+    if (Math.abs(off) > 0.4) v.currentTime = CLIP_LEAD + e;
+    else v.playbackRate = clamp(1 - off * 2.5, 0.75, 1.3);
+  }
+
+  render(e, live = false) {
+    if (this.footage) { this.renderFootage(e, live); return; }
     if (!this.logoReady) this.prepareLogo();
     const g = this.g;
     const heat = smooth(prog(e, 1.5, 1.86));

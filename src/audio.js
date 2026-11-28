@@ -1,8 +1,14 @@
 /**
- * All sound is synthesised with WebAudio: a wind bed, a small looping tune at
- * 150 bpm and one-shot effects. The replay triggers effects from a cue list;
- * player control triggers the same effects by name through `play()`.
+ * Replay mode plays the reference video's own sound track (assets/original-audio.m4a)
+ * and the picture follows that track's clock, so the two cannot drift apart.
+ * Player control has no fixed timeline, so there the sound is synthesised with
+ * WebAudio (a wind bed, a small looping tune and one-shot effects triggered by
+ * what the player does); its end card plays the last part of the original track.
+ * The synthesised replay cues below are only a fallback for a track that fails to load.
  */
+
+const TRACK_URL = 'assets/original-audio.m4a';
+const END_CARD_AT = 36.0;
 
 const BEAT = 0.4;
 
@@ -36,13 +42,38 @@ const CHORDS = [
 ];
 
 export class Sound {
-  constructor() {
-    this.on = false;
+  /** `now` returns the timeline position in seconds; `silent` skips loading (frame capture). */
+  constructor(now = () => 0, silent = false) {
+    this.now = now;
+    this.want = true;
+    this.live = false;
+    // True once the browser has refused to start sound without a tap.
+    this.held = false;
+    this.mode = 'replay';
+    this.onchange = () => {};
     this.ctx = null;
     this.last = 0;
     this.cue = 0;
     this.beat = -1;
+    this.token = 0;
+    this.endStarted = false;
+    this.failed = silent;
+    this.track = new Audio();
+    this.track.preload = 'auto';
+    this.loaded = silent ? Promise.resolve() : fetch(TRACK_URL)
+      .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then((buf) => new Promise((ok, bad) => {
+        /* A blob URL can be seeked on any host, with or without range requests. */
+        this.track.src = URL.createObjectURL(new Blob([buf], { type: 'audio/mp4' }));
+        this.track.addEventListener('canplaythrough', ok, { once: true });
+        this.track.addEventListener('error', bad, { once: true });
+        this.track.load();
+      }))
+      .catch(() => { this.failed = true; });
   }
+
+  /** True while synthesised sound should be heard. */
+  get on() { return this.want && this.live && (this.mode === 'play' ? !this.endStarted : this.failed); }
 
   init() {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -70,13 +101,117 @@ export class Sound {
     return true;
   }
 
-  toggle(t = 0) {
-    if (!this.ctx && !this.init()) return false;
-    this.on = !this.on;
+  setLive(v) {
+    const held = !v;
+    if (v !== this.live || held !== this.held) { this.live = v; this.held = held; this.onchange(); }
+    this.synth();
+  }
+
+  /** Bring the synthesiser in line with `on`. It is only created once the browser allows sound. */
+  synth() {
+    if (!this.ctx && !(this.on && this.init())) return;
     if (this.on) this.ctx.resume();
     this.master.gain.setTargetAtTime(this.on ? 0.9 : 0, this.ctx.currentTime, 0.05);
-    this.seek(t);
-    return this.on;
+  }
+
+  /** Start (or restart) sound for `mode` at the current timeline position. */
+  begin(mode = this.mode) {
+    this.mode = mode;
+    this.endStarted = false;
+    this.token++;
+    this.track.pause();
+    this.seek(this.now());
+    this.synth();
+    if (!this.want) return;
+    if (mode === 'replay') this.playTrack(() => this.now());
+    else this.probe();
+  }
+
+  /** Play the original track from `at()`, read at the last moment so a slow start cannot leave it behind the picture. */
+  async playTrack(at) {
+    const token = this.token;
+    await this.loaded;
+    if (token !== this.token) return;
+    if (this.failed) { this.probe(); return; }
+    const t = at();
+    if (t >= this.track.duration - 0.05) return;
+    try {
+      this.track.currentTime = t;
+      await this.track.play();
+      if (token !== this.token) { this.track.pause(); return; }
+      this.setLive(true);
+    } catch (e) {
+      if (e.name === 'NotAllowedError') this.setLive(false);
+    }
+  }
+
+  /** Find out whether the browser lets this page make sound without a tap (used where no track is playing). */
+  probe() {
+    if (this.live) { this.synth(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) { this.setLive(false); return; }
+    if (!AC) return;
+    if (!this.ctx) this.init();
+    this.ctx.resume().then(() => this.setLive(true)).catch(() => {});
+  }
+
+  /** The user's sound switch. Returns the new choice. */
+  toggle() {
+    this.want = !this.want;
+    if (this.want) this.begin(); else { this.token++; this.track.pause(); this.synth(); }
+    this.onchange();
+    return this.want;
+  }
+
+  /** Called on the first tap or key press when sound is wanted but the browser has held it back. */
+  gesture() {
+    if (!this.want || this.live || this.kicked) return;
+    // One tap fires several events (pointerup, click); start once.
+    this.kicked = true;
+    setTimeout(() => { this.kicked = false; }, 300);
+    if (this.mode === 'play' && this.endStarted) this.endStarted = false;
+    else this.begin();
+  }
+
+  /** The page was hidden or shown again: the track must not run on while the picture is frozen. */
+  visible(v) {
+    if (!v) {
+      this.away = !this.track.paused && !this.track.ended;
+      if (this.away) { this.token++; this.track.pause(); }
+    } else if (this.away) {
+      this.away = false;
+      if (!this.want) return;
+      if (this.mode === 'replay') this.playTrack(() => this.now());
+      else this.endStarted = false;
+    }
+  }
+
+  /** Position of the original track in seconds while it is audibly running, else null. */
+  clock() {
+    const a = this.track;
+    if (this.mode !== 'replay' || !this.want || a.paused || a.ended || a.seeking || a.readyState < 3) return null;
+    return a.currentTime;
+  }
+
+  /** Jump the track to timeline position t (the picture could not keep up, or ran ahead). */
+  resync(t) {
+    if (t < this.track.duration - 0.05) this.track.currentTime = t;
+  }
+
+  /** Player control reached its end card `e` seconds ago: play the end of the original track with it. */
+  endCard(e) {
+    if (!this.want || this.failed) return;
+    const a = this.track, at = END_CARD_AT + e;
+    if (!this.endStarted) {
+      this.endStarted = true;
+      this.synth();
+      if (at < a.duration - 0.05) {
+        a.currentTime = at;
+        a.play().then(() => this.setLive(true)).catch(() => {});
+      }
+    } else if (!a.paused && !a.ended && !a.seeking && Math.abs(a.currentTime - at) > 0.06 && at < a.duration - 0.05) {
+      a.currentTime = at;
+    }
   }
 
   seek(t) {
@@ -85,8 +220,6 @@ export class Sound {
     if (this.cue < 0) this.cue = CUES.length;
     this.beat = Math.floor(t / (BEAT / 2));
   }
-
-  restart() { this.seek(0); }
 
   /** Called once per simulation step. */
   sync(game, mode) {
