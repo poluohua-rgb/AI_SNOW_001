@@ -227,11 +227,11 @@ export class Replay {
     }
 
     /* ---- beat 1: the cold open ---- */
-    pl.frozen = t < 2.5 ? smooth(prog(t, 0.55, 1.3)) : 1 - smooth(prog(t, 2.6, 3.5));
+    pl.frozen = t < 2.5 ? smooth(prog(t, 1.4, 2.2)) : 1 - smooth(prog(t, 3.1, 3.4));
     g.bubble('qb', pl.x, 2.4, pl.z, outBack(prog(t, 0.32, 0.5)) * (t < 1.12 ? 1 : 0), 1);
     const emo = (name, t0, t1, fade = 0.12) => g.bubble(name, pl.x, 2.3, pl.z, outBack(prog(t, t0, t0 + 0.2)), t < t1 ? 1 : 1 - prog(t, t1, t1 + fade));
-    emo('scream', 1.32, 2.3, 0.1);
-    emo('cold', 2.4, 3.25, 0.1);
+    emo('scream', 1.2, 2.1, 0.1);
+    emo('cold', 2.2, 3.25, 0.1);
     emo('grin', 3.35, 4.75, 0.3);
     g.groundFx.uniforms.uFire.value.w = 1 - prog(t, 9.2, 9.5);
 
