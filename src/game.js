@@ -15,7 +15,6 @@ const PEOPLE = [
   { x: 10.45, z: 4.0, zone: 'mine', outfit: 'navy', s: 0.95 },
   { x: 8.0, z: 9.8, zone: 'mine', outfit: 'pink', s: 0.92 },
   { x: 5.1, z: 11.0, zone: 'mine', outfit: 'grey', s: 0.95 },
-  { x: -12.6, z: 1.6, zone: null, outfit: 'grey', s: 0.95 },
   { x: -2.6, z: 13.6, zone: null, outfit: 'teal', s: 0.95 },
   { x: 17.4, z: -1.4, zone: null, outfit: 'navy', s: 0.95 },
   { x: -14.2, z: -6.0, zone: null, outfit: 'grey', s: 0.95 },
@@ -23,7 +22,7 @@ const PEOPLE = [
 
 export const SITES = {
   cabin: { x: 5.8, z: -13.9 },
-  mine: { x: 13.4, z: 10.6 },
+  mine: { x: 14.4, z: 10.4 },
   pad: { x: -3.5, z: -6.0, rot: 0.38 },
 };
 
@@ -142,8 +141,8 @@ export class Game {
 
     this.cabin = makeCabinSnowy(); this.cabin.position.set(SITES.cabin.x, 0, SITES.cabin.z); sc.add(this.cabin);
     this.sawmill = makeSawmill(); this.sawmill.position.copy(this.cabin.position); this.sawmill.visible = false; sc.add(this.sawmill);
-    this.mineRuin = makeMine(false); this.mineRuin.position.set(SITES.mine.x, 0, SITES.mine.z); this.mineRuin.rotation.y = 0.5; sc.add(this.mineRuin);
-    this.mine = makeMine(true); this.mine.position.copy(this.mineRuin.position); this.mine.rotation.y = 0.5; this.mine.visible = false; sc.add(this.mine);
+    this.mineRuin = makeMine(false); this.mineRuin.position.set(SITES.mine.x, 0, SITES.mine.z); this.mineRuin.rotation.y = 0.5; this.mineRuin.scale.setScalar(1.2); sc.add(this.mineRuin);
+    this.mine = makeMine(true); this.mine.position.copy(this.mineRuin.position); this.mine.rotation.y = 0.5; this.mine.scale.setScalar(1.2); this.mine.visible = false; sc.add(this.mine);
 
     this.rails = [this.makeRail(1.1, -2.3, SITES.cabin.x - 0.4, SITES.cabin.z + 2.4), this.makeRail(2.3, 1.9, SITES.mine.x - 2.4, SITES.mine.z - 1.8)];
     this.cart = makeCart(); this.cart.visible = false; sc.add(this.cart);
@@ -210,7 +209,7 @@ export class Game {
 
   buildPeople() {
     this.people = PEOPLE.map((d, i) => {
-      const ch = makeCharacter(d.outfit, d.s * 0.92);
+      const ch = makeCharacter(d.outfit, d.s * 0.8);
       ch.position.set(d.x, 0, d.z);
       ch.rotation.y = Math.atan2(-d.x, -d.z) + (i % 3 - 1) * 0.4;
       setFrozen(ch, 1);
@@ -229,11 +228,11 @@ export class Game {
   }
 
   buildPlayer() {
-    const ch = makeCharacter('player', 1.0);
+    const ch = makeCharacter('player', 0.84);
     this.scene.add(ch);
     const stack = makeLogStack(13);
     ch.userData.parts.stackAnchor.add(stack);
-    this.player = { ch, stack, x: -7.49, z: -4.23, heading: 0, anim: 'idle', carry: 0, frozen: 0, speed: 0, tilt: 0 };
+    this.player = { ch, stack, x: -8.1, z: -2.2, heading: 0, anim: 'idle', carry: 0, frozen: 0, speed: 0, tilt: 0 };
   }
 
   buildBubbles() {
@@ -350,11 +349,11 @@ export class Game {
       p.ch.rotation.y = p.heading;
       poseCharacter(p.ch, p.state === 'frozen' ? 'frozen' : p.anim, t + p.i * 1.7);
       p.icon.visible = p.state === 'frozen' && this.showColdIcons && !this.fence.inside(p.x, p.z);
-      if (p.icon.visible) p.icon.position.set(p.x, 2.55 + Math.sin(t * 5 + p.i) * 0.04, p.z);
+      if (p.icon.visible) p.icon.position.set(p.x, 2.25 + Math.sin(t * 5 + p.i) * 0.04, p.z);
       const gk = p.grinT >= 0 ? t - p.grinT : -1;
       p.grin.visible = gk >= 0.1 && gk < 1.25;
       if (p.grin.visible) {
-        p.grin.position.set(p.x, 2.5, p.z);
+        p.grin.position.set(p.x, 2.2, p.z);
         const s = 0.8 * outBack(prog(gk, 0.1, 0.35));
         p.grin.scale.set(s, s * 1.09, 1);
         p.grin.material.opacity = 1 - prog(gk, 1.0, 1.25);

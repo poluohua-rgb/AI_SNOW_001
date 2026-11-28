@@ -434,9 +434,9 @@ export function poseCharacter(ch, anim, t, amt = 1) {
     case 'push': {
       const s = Math.sin(t * 13) * amt;
       p.legL.rotation.x = s * 0.8; p.legR.rotation.x = -s * 0.8;
-      p.armL.rotation.x = -1.5; p.armR.rotation.x = -1.5;
-      p.torso.rotation.x = 0.42;
-      p.body.position.y = Math.abs(Math.cos(t * 13)) * 0.05;
+      p.armL.rotation.x = -1.9; p.armR.rotation.x = -1.9;
+      p.torso.rotation.x = 0.8; p.torso.position.y = 0.4;
+      p.body.position.y = Math.abs(Math.cos(t * 13)) * 0.05 - 0.06;
       break;
     }
     case 'chop': {

@@ -29,25 +29,25 @@ function paintSky() {
   const c = offscreen(W + SKY_PAD * 2, H + SKY_PAD * 2);
   const g = c.getContext('2d');
   const gr = g.createLinearGradient(0, 0, 0, c.height);
-  gr.addColorStop(0, 'rgb(26,44,84)');
-  gr.addColorStop(0.3, 'rgb(36,60,104)');
-  gr.addColorStop(0.55, 'rgb(62,92,138)');
-  gr.addColorStop(0.75, 'rgb(118,146,184)');
-  gr.addColorStop(1, 'rgb(168,190,216)');
+  gr.addColorStop(0, 'rgb(52,88,140)');
+  gr.addColorStop(0.3, 'rgb(66,104,156)');
+  gr.addColorStop(0.55, 'rgb(90,122,164)');
+  gr.addColorStop(0.75, 'rgb(112,138,168)');
+  gr.addColorStop(1, 'rgb(168,188,212)');
   g.fillStyle = gr;
   g.fillRect(0, 0, c.width, c.height);
   const rnd = mulberry32(77);
-  g.filter = 'blur(26px)';
-  for (let i = 0; i < 46; i++) {
+  g.filter = 'blur(30px)';
+  for (let i = 0; i < 64; i++) {
     const k = rnd();
     const x = rnd() * c.width, y = SKY_PAD * 0.4 + k * (H + SKY_PAD * 0.4);
     const light = rnd() < 0.62;
-    g.fillStyle = light ? `rgba(${150 + k * 60},${178 + k * 40},${212 + k * 20},${0.16 + rnd() * 0.22})` : `rgba(18,32,66,${0.2 + rnd() * 0.25})`;
+    g.fillStyle = light ? `rgba(${150 + k * 50},${180 + k * 36},${210 + k * 20},${0.2 + rnd() * 0.26})` : `rgba(44,74,120,${0.22 + rnd() * 0.26})`;
     g.save();
     g.translate(x, y);
     g.rotate(0.38 + (rnd() - 0.5) * 0.3);
     g.beginPath();
-    g.ellipse(0, 0, 150 + rnd() * 260, 26 + rnd() * 54, 0, 0, TAU);
+    g.ellipse(0, 0, 130 + rnd() * 240, 40 + rnd() * 80, 0, 0, TAU);
     g.fill();
     g.restore();
   }
@@ -62,15 +62,15 @@ const TX = 385;
 function paintTower(hot) {
   const c = offscreen(W, H);
   const g = c.getContext('2d');
-  const lit = hot ? [226, 188, 140] : [204, 211, 222];
-  const mid = hot ? [178, 134, 104] : [164, 173, 190];
-  const dark = hot ? [98, 70, 68] : [112, 122, 146];
+  const lit = hot ? [218, 180, 146] : [182, 186, 200];
+  const mid = hot ? [160, 116, 96] : [150, 152, 168];
+  const dark = hot ? [104, 72, 70] : [104, 112, 138];
   const snow = [238, 243, 250];
   const col = (a) => `rgb(${a[0]},${a[1]},${a[2]})`;
   const rnd = mulberry32(5);
 
   const cap = (x, y, w) => {
-    if (hot) { g.fillStyle = col(dark); g.fillRect(x - 3, y - 5, w + 6, 8); return; }
+    if (hot) { g.fillStyle = 'rgb(92,90,112)'; g.fillRect(x - 4, y - 9, w + 8, 14); g.fillStyle = 'rgb(126,128,152)'; g.fillRect(x - 4, y - 9, w * 0.6, 4); return; }
     g.fillStyle = col(snow);
     g.beginPath();
     g.moveTo(x - 5, y + 7);
@@ -130,7 +130,7 @@ function paintTower(hot) {
   arch(19, 470, 722);
   if (hot) {
     const ag = g.createLinearGradient(0, 470, 0, 722);
-    ag.addColorStop(0, 'rgb(255,140,60)'); ag.addColorStop(0.45, 'rgb(255,190,92)'); ag.addColorStop(1, 'rgb(255,242,186)');
+    ag.addColorStop(0, 'rgb(150,82,64)'); ag.addColorStop(0.5, 'rgb(232,140,84)'); ag.addColorStop(1, 'rgb(255,232,176)');
     g.fillStyle = ag;
   } else {
     g.fillStyle = 'rgb(70,82,110)';
@@ -172,10 +172,12 @@ function paintTower(hot) {
     }
     g.fillStyle = 'rgba(240,246,252,0.4)';
     for (let i = 0; i < 26; i++) g.fillRect(232 + rnd() * 306, 340 + rnd() * 380, 6 + rnd() * 12, 20 + rnd() * 46);
+    g.fillStyle = 'rgba(150,124,110,0.3)';
+    for (let i = 0; i < 34; i++) g.fillRect(232 + rnd() * 306, 360 + rnd() * 370, 10 + rnd() * 22, 14 + rnd() * 30);
     g.globalCompositeOperation = 'source-over';
   } else {
     const wg = g.createRadialGradient(TX, 650, 10, TX, 650, 230);
-    wg.addColorStop(0, 'rgba(255,206,120,0.28)'); wg.addColorStop(1, 'rgba(255,170,80,0)');
+    wg.addColorStop(0, 'rgba(255,222,170,0.34)'); wg.addColorStop(1, 'rgba(120,70,60,0.12)');
     g.globalCompositeOperation = 'source-atop';
     g.fillStyle = wg; g.fillRect(200, 380, 380, 380);
     g.globalCompositeOperation = 'source-over';
@@ -249,7 +251,7 @@ function drawArcher(g, pose, t) {
   /* pose: 0 aiming, 1 cheering */
   const k = smooth(pose);
   const bx = lerp(100, 186, k), by = lerp(650, 640, k) + Math.sin(t * 2.2) * 2;
-  const tan = 'rgb(168,134,98)', tanD = 'rgb(126,98,74)', fur = 'rgb(232,224,210)', furD = 'rgb(196,186,172)';
+  const tan = 'rgb(158,120,96)', tanD = 'rgb(110,78,68)', fur = 'rgb(232,224,210)', furD = 'rgb(196,186,172)';
 
   const arm = (x0, y0, x1, y1, w) => {
     g.strokeStyle = tanD; g.lineWidth = w + 6; g.lineCap = 'round';
@@ -263,17 +265,37 @@ function drawArcher(g, pose, t) {
   const sx = lerp(bx + 74, bx - 62, k), sy = by - 8;
   const bowAng = lerp(-0.1, 1.32, k) + lerp(0, 0.5, smooth(prog(pose, 0, 0.35))) * (1 - k);
 
-  /* torso */
-  g.fillStyle = tanD;
-  g.beginPath(); g.ellipse(bx, by + 150, 128, 190, 0, 0, TAU); g.fill();
-  g.fillStyle = tan;
-  g.beginPath(); g.ellipse(bx - 8, by + 146, 116, 186, 0, 0, TAU); g.fill();
-  /* straps and pack */
+  /* legs, coat, belt and fur hem */
+  const hw = lerp(104, 140, k);
+  g.fillStyle = 'rgb(84,62,60)';
+  g.fillRect(bx - hw * 0.72, by + 150, hw * 0.62, 280);
+  g.fillRect(bx + hw * 0.1, by + 150, hw * 0.62, 280);
+  const coat = g.createLinearGradient(bx - hw, 0, bx + hw, 0);
+  coat.addColorStop(0, 'rgb(148,114,96)'); coat.addColorStop(0.3, 'rgb(178,142,118)'); coat.addColorStop(0.62, 'rgb(146,108,86)'); coat.addColorStop(1, 'rgb(98,70,64)');
+  g.fillStyle = coat;
+  g.beginPath();
+  g.moveTo(bx - hw * 0.78, by - 30);
+  g.quadraticCurveTo(bx, by - 62, bx + hw * 0.8, by - 26);
+  g.bezierCurveTo(bx + hw * 1.02, by + 30, bx + hw * 0.92, by + 110, bx + hw, by + 176);
+  g.quadraticCurveTo(bx, by + 200, bx - hw, by + 176);
+  g.bezierCurveTo(bx - hw * 0.94, by + 110, bx - hw * 1.04, by + 30, bx - hw * 0.78, by - 30);
+  g.fill();
+  g.strokeStyle = 'rgba(70,48,46,0.28)'; g.lineWidth = 6; g.lineCap = 'round';
+  for (const dx of [-0.5, -0.1, 0.34]) {
+    g.beginPath(); g.moveTo(bx + hw * dx, by + 108); g.quadraticCurveTo(bx + hw * (dx - 0.04), by + 140, bx + hw * (dx + 0.02), by + 170); g.stroke();
+  }
   g.strokeStyle = 'rgb(96,66,50)'; g.lineWidth = 15;
-  g.beginPath(); g.moveTo(bx - 62, by + 4); g.lineTo(bx + 40, by + 170); g.stroke();
-  g.beginPath(); g.moveTo(bx + 70, by + 8); g.lineTo(bx - 30, by + 170); g.stroke();
+  g.beginPath(); g.moveTo(bx - hw * 0.5, by - 14); g.lineTo(bx + hw * 0.34, by + 88); g.stroke();
+  g.beginPath(); g.moveTo(bx + hw * 0.54, by - 10); g.lineTo(bx - hw * 0.3, by + 88); g.stroke();
+  g.strokeStyle = 'rgb(82,56,50)'; g.lineWidth = 20; g.lineCap = 'butt';
+  g.beginPath(); g.moveTo(bx - hw * 0.97, by + 82); g.quadraticCurveTo(bx, by + 104, bx + hw * 0.97, by + 82); g.stroke();
   g.fillStyle = 'rgb(110,78,58)';
-  rr(g, bx + 18, by + 90, 66, 76, 12); g.fill();
+  rr(g, bx + hw * 0.3, by + 76, 58, 62, 12); g.fill();
+  g.lineCap = 'round';
+  g.strokeStyle = furD; g.lineWidth = 34;
+  g.beginPath(); g.moveTo(bx - hw * 0.96, by + 184); g.quadraticCurveTo(bx, by + 210, bx + hw * 0.96, by + 184); g.stroke();
+  g.strokeStyle = fur; g.lineWidth = 26;
+  g.beginPath(); g.moveTo(bx - hw * 0.96, by + 180); g.quadraticCurveTo(bx, by + 206, bx + hw * 0.96, by + 180); g.stroke();
   /* far arm */
   arm(lerp(bx - 70, bx + 86, k), by + 18, lerp(bx - 96, bx + 118, k), by + 150, 50);
   /* bow */
@@ -315,7 +337,7 @@ function drawArcher(g, pose, t) {
   g.fillStyle = 'rgba(245,248,252,0.8)';
   for (let i = 0; i < 46; i++) {
     const a = rnd() * TAU, r = rnd() * 105;
-    g.beginPath(); g.arc(bx - 8 + Math.cos(a) * r, by + 80 + Math.sin(a) * r * 1.4, 1.5 + rnd() * 3.5, 0, TAU); g.fill();
+    g.beginPath(); g.arc(bx - 8 + Math.cos(a) * r, by + 60 + Math.sin(a) * r * 0.95, 1.5 + rnd() * 3.5, 0, TAU); g.fill();
   }
   return { hx, hy };
 }
@@ -458,7 +480,7 @@ export class EndCard {
       g.globalAlpha = 1;
       g.globalCompositeOperation = 'lighter';
       const fl = 0.85 + 0.15 * Math.sin(e * 23);
-      glow(g, TX, 640, 230 * heat, `rgba(255,170,70,${0.16 * heat * fl})`, 'rgba(255,120,40,0)');
+      glow(g, TX, 640, 230 * heat, `rgba(255,170,70,${0.09 * heat * fl})`, 'rgba(255,120,40,0)');
       glow(g, TX, 300, 120 * heat, `rgba(255,120,80,${0.5 * heat * fl})`, 'rgba(255,90,60,0)');
       g.globalCompositeOperation = 'source-over';
       const fh = 118 * outBack(prog(e, 1.42, 1.9));
@@ -519,7 +541,7 @@ export class EndCard {
 
     /* vignette */
     const vg = g.createLinearGradient(0, 0, 0, 240);
-    vg.addColorStop(0, 'rgba(14,26,58,0.5)'); vg.addColorStop(1, 'rgba(14,26,58,0)');
+    vg.addColorStop(0, 'rgba(30,58,108,0.35)'); vg.addColorStop(1, 'rgba(30,58,108,0)');
     g.fillStyle = vg; g.fillRect(0, 0, W, 240);
 
     this.drawSnow(g, e);

@@ -1,6 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { track, linTrack, prog, clamp, lerp, lerpAngle, outBack, outCubic, smooth, deg, TAU } from './util.js';
-import { GAP } from './world.js';
 import { SITES } from './game.js';
 
 export const GAME_END = 36.0;
@@ -32,16 +31,16 @@ const CARRY = [
 
 /* Player path: [t, x, z]. Between keys the player moves in a straight line. */
 const PATH = [
-  [0, -7.49, -4.23], [1.25, -7.49, -4.23], [2.35, -1.15, 0.05], [5.1, -1.15, 0.05],
+  [0, -8.1, -2.2], [1.25, -8.1, -2.2], [2.35, -1.9, -0.15], [5.1, -1.9, -0.15],
   [5.85, -1.3, -2.0], [7.15, -1.3, -2.0], [7.5, -3.6, -1.3], [7.9, -7.03, -1.84], [8.58, -7.03, -1.84],
-  [8.97, -5.77, -5.97], [9.6, -5.77, -5.97], [10.4, -2.53, -2.02], [11.5, -2.53, -2.02],
+  [8.97, -6.63, -4.47], [9.6, -6.63, -4.47], [10.4, -2.53, -2.02], [11.5, -2.53, -2.02],
   [12.1, -4.35, 2.4], [13.2, -4.35, 2.4], [13.4, -4.6, 3.4], [14.6, -4.6, 3.4],
-  [15.0, -6.78, -5.42], [15.7, -6.78, -5.42],
-  [17.5, -4.0, -8.6], [18.0, -4.84, -9.7], [18.45, -6.1, -11.8], [19.2, -6.1, -11.8], [19.45, -7.1, -12.3], [20.0, -7.1, -12.3],
-  [20.25, -4.4, -9.2], [20.5, -0.82, -7.76], [21.0, 7.5, -1.0], [21.65, 7.5, -1.0],
-  [23.85, -1.0, -10.6], [25.4, -1.0, -10.6], [26.0, -0.5, -6.67], [26.5, -5.87, -0.93], [26.65, -5.87, -0.93],
-  [27.5, -2.9, 5.95], [28.2, -2.6, 6.05],
-  [30.0, 8.6, -1.6], [30.45, 10.9, 1.5], [31.3, 10.9, 1.5], [32.0, 6.35, 1.43], [32.5, 4.4, 0.5], [36, 4.4, 0.5],
+  [15.0, -6.3, -5.2], [15.7, -6.3, -5.2],
+  [17.45, -1.72, -10.22], [18.0, -4.3, -10.6], [18.45, -6.1, -11.8], [19.2, -6.1, -11.8], [19.45, -6.7, -12.4], [20.0, -6.7, -12.4],
+  [20.25, -4.4, -9.2], [20.5, -0.82, -7.76], [21.0, 7.9, -0.1], [21.65, 7.9, -0.1],
+  [23.85, -1.87, -14.18], [25.4, -1.87, -14.18], [26.0, -0.5, -6.67], [26.5, -5.87, -0.93], [26.65, -5.87, -0.93],
+  [27.5, -3.1, 6.9], [28.2, -3.2, 7.2],
+  [30.0, 11.47, -0.46], [30.45, 11.6, 1.6], [31.3, 11.6, 1.6], [32.0, 6.35, 1.43], [32.5, 4.4, 0.5], [36, 4.4, 0.5],
 ];
 const ANIM = [
   [0, 'push'], [0.5, 'shock'], [1.25, 'run'], [2.35, 'warm'], [5.1, 'run'], [5.85, 'chop'], [7.15, 'carry'], [7.9, 'idle'],
@@ -52,24 +51,24 @@ const ANIM = [
 ];
 /* Facing overrides while standing: [t0, t1, x, z] = look at that point. */
 const FACE = [
-  [0, 0.5, -6.0, -6.6], [0.5, 1.25, 10, 6], [2.35, 5.1, 0, 0], [5.85, 7.15, -2.0, -4.7], [7.9, 8.58, -7.87, -4.36],
-  [8.97, 9.6, -5.77, 10], [10.4, 11.5, 0, 0], [12.1, 13.2, -3.1, 5.8], [13.4, 14.6, -6.5, 1.2], [15.0, 15.7, -7.5, -7.4],
-  [18.45, 19.2, -5.2, -13.3], [19.45, 20.0, -7.2, -12.6], [21.0, 21.65, 8.85, -1.67], [23.85, 25.4, -1.0, 10],
-  [26.5, 26.65, -3.5, -6.0], [27.5, 28.2, -2.5, 8.6], [30.45, 31.3, 10.9, 12], [32.5, 36, 0, 0.5],
+  [0, 0.5, -8.46, -3.08], [0.5, 1.25, 10, 6], [2.35, 5.1, 0, 0], [5.85, 7.15, -2.0, -4.7], [7.9, 8.58, -8.46, -3.08],
+  [8.97, 9.6, -6.63, 10], [10.4, 11.5, 0, 0], [12.1, 13.2, -3.1, 5.8], [13.4, 14.6, -6.5, 1.2], [15.0, 15.7, -6.98, -5.93],
+  [18.45, 19.2, -5.5, -13.5], [19.45, 20.0, -7.6, -13.6], [21.0, 21.65, 9.07, -0.06], [23.85, 25.4, -1.0, 10],
+  [26.5, 26.65, -3.5, -6.0], [27.5, 28.2, -3.59, 8.26], [30.45, 31.3, 10.9, 12], [32.5, 36, 0, 0.5],
 ];
 
 /* Camera: [t, [targetX, targetZ, distance, pitchDeg, yawDeg], ease]. */
 const P = 41.4;
 const CAM = [
-  [0, [-9.07, -5.46, 40, 21, 42]],
-  [1.1, [-9.07, -5.46, 39.5, 21, 42]],
-  [2.0, [-3.2, -2.1, 47.8, 21, 49.7]],
-  [5.0, [-3.2, -2.1, 47.8, 21, 49.7]],
-  [5.9, [-1.15, -4.0, 44.4, P, 0]],
-  [7.1, [-1.15, -4.0, 44.4, P, 0]],
+  [0, [-9.92, -2.66, 47.9, 20.9, 54.7]],
+  [1.1, [-9.68, -2.24, 46.1, 21.6, 58.2]],
+  [2.45, [-2.53, -1.17, 45.4, 15.8, 60.7]],
+  [5.0, [-2.53, -1.17, 45.4, 15.8, 60.7]],
+  [5.9, [-1.09, -4.36, 46.9, 37.1, 0]],
+  [7.1, [-1.09, -4.36, 46.9, 37.1, 0]],
   [7.5, [-4.0, -2.63, 41.8, P, 0]],
-  [8.0, [-7.52, -3.31, 39.5, P, 0]],
-  [8.6, [-7.5, -3.5, 39.5, P, 0]],
+  [8.0, [-7.65, -3.31, 38.5, P, 0]],
+  [8.6, [-7.99, -2.96, 39.25, P, 0]],
   [9.0, [-5.41, -6.81, 39.5, P, 0]],
   [9.5, [-2.88, -4.46, 67, P, 0]],
   [10.0, [0.06, -2.3, 109, P, 0]],
@@ -85,36 +84,55 @@ const CAM = [
   [16.5, [-12.08, -15.61, 46.4, P, 0]],
   [17.0, [-5.5, -16.5, 56, P, 0]],
   [17.5, [-6.5, -12.0, 68, P, 0]],
-  [18.0, [-5.9, -13.5, 72.8, P, 0]],
-  [20.0, [-5.9, -13.5, 72.8, P, 0]],
+  [18.0, [-7.15, -13.7, 73.1, P, 0]],
+  [20.0, [-7.15, -13.7, 73.1, P, 0]],
   [20.5, [-0.41, -7.45, 58.3, P, 0]],
   [21.0, [8.0, -1.5, 66, P, 0]],
   [21.5, [8.6, -2.05, 65.75, P, 0]],
   [22.0, [14.1, -10.6, 77, P, 0]],
   [22.5, [13.8, -13.0, 51.6, P, 0]],
   [23.0, [7.2, -18.5, 57, P, 0]],
-  [23.5, [2.0, -14.0, 80, P, 0]],
+  [23.5, [3.5, -13.5, 78, P, 0]],
+  [23.8, [4.44, -13.2, 90, P, 0]],
   [24.0, [6.5, -13.9, 88, P, 0]],
   [25.5, [6.5, -13.9, 88, P, 0]],
-  [26.0, [0.7, -7.27, 56.8, P, 0]],
-  [26.5, [-5.6, -2.65, 64.6, P, 0]],
-  [27.0, [-5.32, -3.6, 64.7, P, 0]],
+  [26.0, [1.82, -9.78, 79.5, P, 0]],
+  [26.4, [-3.7, -7.0, 60, P, 0]],
+  [26.8, [-3.08, -6.86, 57, P, 0]],
+  [27.2, [-5.17, -0.71, 65.6, P, 0]],
   [27.5, [-2.7, 4.3, 75.9, P, 0]],
   [28.0, [-2.5, 4.45, 76, P, 0]],
   [28.5, [4.1, 10.3, 76, P, 0]],
   [29.0, [10.0, 12.0, 62, P, 0]],
   [29.5, [15.8, 7.1, 52.6, P, 0]],
   [30.0, [9.9, 4.5, 60, P, 0]],
-  [30.5, [9.0, 6.5, 116.2, P, 0]],
-  [31.5, [9.0, 6.5, 116.2, P, 0]],
-  [32.0, [1.13, -2.0, 107.6, P, 0]],
-  [33.42, [1.13, -2.0, 107.6, P, 0]],
-  [33.62, [1.04, -1.5, 150, P, 0], 'lin'],
-  [33.94, [0.3, -1.35, 254, P, 0], 'out'],
+  [30.5, [9.46, 5.6, 116.2, P, 0]],
+  [31.5, [9.46, 5.6, 116.2, P, 0]],
+  [32.0, [1.41, -1.1, 107.6, P, 0]],
+  [33.3, [1.41, -1.1, 107.6, P, 0]],
+  [33.5, [1.1, -1.4, 138, P, 0], 'lin'],
+  [33.6, [0.8, -1.4, 186, P, 0], 'lin'],
+  [33.7, [0.5, -1.35, 234, P, 0], 'lin'],
+  [33.84, [0.3, -1.35, 254, P, 0], 'out'],
   [36.0, [0.3, -1.35, 256, P, 0]],
 ];
 
 const LOGO = [[0, 0], [13.75, 0], [14.0, 1], [23.75, 1], [24.0, 2], [36, 2]];
+
+/* Fence pushes: [zone, [[t, fraction laid], ...]]. The roll moves at a steady pace. */
+const PUSH = [
+  ['main', [[8.58, 0], [8.95, 1]]],
+  ['grove', [[15.7, 0], [17.45, 1]]],
+  ['mill', [[21.65, 0], [22.2, 0.33], [22.8, 0.52], [23.85, 1]]],
+  ['mine', [[28.2, 0], [30.0, 1]]],
+];
+
+/* Camera while a lobe is fenced: [t, screenX, screenY, distance], where the screen point (in the 720x900 frame) is where the reference shows the roll. */
+const FOLLOW = [
+  [[15.7, 340, 440, 58], [16.0, 300, 425, 54], [16.3, 360, 422, 46], [16.6, 380, 430, 41], [16.9, 492, 548, 41], [17.2, 405, 548, 48], [17.5, 350, 506, 58]],
+  [[21.65, 408, 408, 60], [22.0, 422, 422, 58], [22.3, 408, 408, 52], [22.6, 416, 436, 50], [22.9, 323, 394, 50], [23.2, 278, 436, 56], [23.4, 279, 443, 62]],
+  [[28.2, 338, 506, 84], [28.5, 376, 559, 84], [28.8, 416, 478, 76], [29.1, 456, 422, 70], [29.4, 366, 408, 62], [29.7, 349, 394, 58], [30.0, 360, 408, 60]],
+].map((k) => ({ t0: k[0][0], t1: k[k.length - 1][0], sx: k.map((q) => [q[0], q[1]]), sy: k.map((q) => [q[0], q[2]]), dist: k.map((q) => [q[0], q[3]]) }));
 
 function stepTrack(keys, t) {
   let v = keys[0][1];
@@ -182,9 +200,8 @@ export class Replay {
       const p = linTrack(keys, t);
       const zone = g.fence.zone(id);
       if (id === 'main') g.fence.setGap(p); else { zone.prog = p; g.fence.dirty = true; }
-      const span = id === 'main' ? (GAP[1] - GAP[0]) : zone.span;
       const h = g.fence.head(id, p);
-      const back = g.fence.head(id, Math.max(0, p - 1.25 / (span * zone.r)));
+      const back = g.fence.head(id, Math.max(0, p - 1.25 / g.fence.len(id)));
       g.roll.visible = t < t1;
       const rs = lerp(1.1, 0.7, p);
       g.roll.scale.set(rs, 1.1, rs);
@@ -194,16 +211,25 @@ export class Replay {
       pl.heading = Math.atan2(h.x - back.x, h.z - back.z);
       return true;
     };
-    push('main', [[8.58, 0], [8.95, 1]]);
-    push('grove', [[15.7, 0], [16.0, 0.286], [16.5, 0.45], [17.0, 0.78], [17.5, 1]]);
-    push('mill', [[21.65, 0], [22.0, 0.15], [22.5, 0.3], [23.0, 0.56], [23.5, 0.82], [23.85, 1]]);
-    push('mine', [[28.2, 0], [28.5, 0.12], [29.0, 0.35], [29.5, 0.65], [30.0, 1]]);
+    let focus = null;
+    for (const [id, keys] of PUSH) if (push(id, keys) && id !== 'main') focus = g.fence.head(id, linTrack(keys, t));
     pl.x = x; pl.z = z;
+
+    /* While a lobe is fenced the camera holds the player and the roll at a set place on screen. */
+    for (const f of FOLLOW) {
+      const w = smooth(prog(t, f.t0 - 0.25, f.t0)) * (1 - smooth(prog(t, f.t1, f.t1 + 0.35)));
+      if (w <= 0) continue;
+      const dist = linTrack(f.dist, t), ppu = 2841 / dist;
+      const fx = focus ? (x + focus.x) / 2 : x, fz = focus ? (z + focus.z) / 2 : z;
+      g.cam.tx = lerp(g.cam.tx, fx - (linTrack(f.sx, t) - 360) / ppu, w);
+      g.cam.tz = lerp(g.cam.tz, fz - (linTrack(f.sy, t) - 450) / (ppu * Math.sin(g.cam.pitch)), w);
+      g.cam.dist = lerp(g.cam.dist, dist, w);
+    }
 
     /* ---- beat 1: the cold open ---- */
     pl.frozen = t < 2.5 ? smooth(prog(t, 0.55, 1.3)) : 1 - smooth(prog(t, 2.6, 3.5));
-    g.bubble('qb', pl.x, 2.75, pl.z, outBack(prog(t, 0.32, 0.5)) * (t < 1.12 ? 1 : 0), 1);
-    const emo = (name, t0, t1, fade = 0.12) => g.bubble(name, pl.x, 2.6, pl.z, outBack(prog(t, t0, t0 + 0.2)), t < t1 ? 1 : 1 - prog(t, t1, t1 + fade));
+    g.bubble('qb', pl.x, 2.4, pl.z, outBack(prog(t, 0.32, 0.5)) * (t < 1.12 ? 1 : 0), 1);
+    const emo = (name, t0, t1, fade = 0.12) => g.bubble(name, pl.x, 2.3, pl.z, outBack(prog(t, t0, t0 + 0.2)), t < t1 ? 1 : 1 - prog(t, t1, t1 + fade));
     emo('scream', 1.32, 2.3, 0.1);
     emo('cold', 2.4, 3.25, 0.1);
     emo('grin', 3.35, 4.75, 0.3);
@@ -249,9 +275,9 @@ export class Replay {
     const j1 = g.fence.head('grove', 0);
     this.once('b1', t, 15.0, () => g.fence.begin('grove'));
     this.rollBuild(g, t, dt, 14.9, 15.62, j1, 10);
-    this.once('c1', t, 17.5, () => { g.closeZone('grove'); g.roll.visible = false; });
+    this.once('c1', t, 17.45, () => { g.closeZone('grove'); g.roll.visible = false; });
     g.pad.visible = t >= 17.6;
-    if (g.pad.visible) g.pad.scale.setScalar(outBack(prog(t, 17.6, 17.85)) * lerp(1.4, 1, smooth(prog(t, 20.1, 20.45))));
+    if (g.pad.visible) g.pad.scale.setScalar(outBack(prog(t, 17.6, 17.85)) * lerp(1.15, 1, smooth(prog(t, 20.1, 20.45))));
     this.chop(g, t, dt, g.trees.grove[4], 18.45, 19.15, [18.4, 18.5, 18.62, 18.74, 18.86, 18.98, 19.1]);
     this.chop(g, t, dt, g.trees.grove[2], 19.45, 20.0, [19.25, 19.4, 19.5, 19.62, 19.74, 19.86, 19.96]);
     this.redWorker(g, t, dt, red);
@@ -279,7 +305,7 @@ export class Replay {
       g.floater(SITES.cabin.x + 0.6 + Math.cos(a) * r, 1.6 + (i % 3) * 0.5, SITES.cabin.z + 1 + Math.sin(a) * r * 0.8);
     });
     {
-      const k = t < 32.85 ? outBack(prog(t, 24.3, 24.55)) : 0;
+      const k = t < 32.95 ? outBack(prog(t, 24.3, 24.55)) : 0;
       g.bubble('upgrade', 0, 6.9, 0, k, 1);
       g.bubbles.upgrade.userData.setFill(prog(t, 24.6, 32.8));
     }
@@ -296,7 +322,7 @@ export class Replay {
       g.puff(SITES.mine.x, 1, SITES.mine.z, 24, 3.2);
     });
     const miners = [g.people[4], g.people[5], g.people[6]];
-    this.workers(g, t, dt, miners, 30.75, [[12.3, 7.0, 13.4, 10], [10.6, 12.4, 13.0, 11], [8.2, 12.2, 11, 11]], 31.0);
+    this.workers(g, t, dt, miners, 30.75, [[12.9, 6.6, 14.4, 10], [11.2, 12.6, 14.0, 11], [8.6, 12.4, 12, 11]], 31.0);
     this.tick(t, dt, 30.3, 30.85, 1 / 30, () => {
       for (const m of miners) {
         const k = g.rnd();
@@ -316,28 +342,29 @@ export class Replay {
     }
 
     /* ---- beat 8: the big upgrade and the settlement ---- */
-    this.once('f2', t, 32.85, () => { g.setFurnaceStage(3); g.puff(0, 1, 0, 26, 3.4); });
-    this.once('f3', t, 33.3, () => { g.setFurnaceStage(4); });
-    if (t >= 33.3) g.furnace3.scale.set(1, lerp(0.35, 1, outBack(prog(t, 33.3, 33.7))), 1);
-    this.tick(t, dt, 33.25, 33.95, 1 / 60, () => {
+    this.once('f1x', t, 32.78, () => { g.setFurnaceStage(0); g.puff(0, 1, 0, 26, 3.4); });
+    this.once('f2', t, 32.88, () => { g.setFurnaceStage(3); g.furnace2.scale.set(1.3, 0.8, 1.3); });
+    this.once('f3', t, 32.98, () => g.setFurnaceStage(4));
+    if (t >= 32.98) g.furnace3.scale.set(1.3, 1.5 * lerp(0.3, 1, outBack(prog(t, 33.08, 33.24))), 1.3);
+    this.tick(t, dt, 33.34, 33.9, 1 / 60, () => {
       for (let i = 0; i < 8; i++) {
         const a = g.rnd() * TAU, r = 2.4 + g.rnd() * 1.2;
         g.particles.emit(Math.cos(a) * r, 0.3, Math.sin(a) * r, { life: 0.45, vx: Math.cos(a) * 2, vy: 7 + g.rnd() * 7, vz: Math.sin(a) * 2, s0: 2.6, s1: 0.6, r: 1, g: 0.66, b: 0.16, a: 0.9 });
       }
     });
-    g.hud.flash = Math.max(0.55 * (1 - Math.abs(prog(t, 33.22, 33.5) * 2 - 1)) * (t > 33.22 && t < 33.5 ? 1 : 0), 0.5 * (1 - Math.abs(prog(t, 9.72, 9.98) * 2 - 1)) * (t > 9.72 && t < 9.98 ? 1 : 0));
-    g.hud.blur = 5 * (1 - Math.abs(prog(t, 33.35, 34.05) * 2 - 1)) * (t > 33.35 && t < 34.05 ? 1 : 0);
-    this.once('city', t, 33.72, () => {
+    g.hud.flash = Math.max(0.3 * (1 - Math.abs(prog(t, 33.36, 33.66) * 2 - 1)) * (t > 33.36 && t < 33.66 ? 1 : 0), 0.5 * (1 - Math.abs(prog(t, 9.72, 9.98) * 2 - 1)) * (t > 9.72 && t < 9.98 ? 1 : 0));
+    g.hud.blur = 5 * (1 - Math.abs(prog(t, 33.4, 33.95) * 2 - 1)) * (t > 33.4 && t < 33.95 ? 1 : 0);
+    this.once('city', t, 33.6, () => {
       g.fence.set('city', { state: 'closed' });
       g.zoneWarmTarget[4] = 1;
       g.city.visible = true;
     });
     if (g.city.visible) {
       for (const h of g.city.children) {
-        const k = outBack(prog(t, 33.75 + h.userData.delay, 34.15 + h.userData.delay));
+        const k = outBack(prog(t, 33.63 + h.userData.delay, 34.03 + h.userData.delay));
         h.scale.setScalar(1.35 * Math.max(0.001, k));
       }
-      this.tick(t, dt, 33.75, 34.45, 1 / 30, () => {
+      this.tick(t, dt, 33.63, 34.33, 1 / 30, () => {
         for (let i = 0; i < 14; i++) {
           const h = g.city.children[Math.floor(g.rnd() * g.city.children.length)];
           g.particles.emit(h.position.x + (g.rnd() - 0.5) * 4, 0.5 + g.rnd() * 2, h.position.z + (g.rnd() - 0.5) * 4, { life: 0.6, vy: 2.5, s0: 2.5, s1: 5, a: 0.5 });

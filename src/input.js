@@ -1,5 +1,4 @@
 import { clamp, lerp, lerpAngle, outBack, prog, smooth, deg } from './util.js';
-import { GAP } from './world.js';
 import { SITES } from './game.js';
 import { Replay } from './timeline.js';
 
@@ -21,7 +20,7 @@ const TASKS = [
   { id: 'upgrade', wood: 3000, coal: 1500, dur: 1.2, hint: '攒够木头和煤后走到熔炉旁升级' },
 ];
 const MILL_SPOTS = [[7.4, -12.3, 9.0, -11.2], [4.4, -15.2, 5.6, -14.6], [10.4, -9.6, 11.4, -10.4]];
-const MINE_SPOTS = [[12.3, 7.0, 13.4, 10], [10.6, 12.4, 13.0, 11], [8.2, 12.2, 11, 11]];
+const MINE_SPOTS = [[12.9, 6.6, 14.4, 10], [11.2, 12.6, 14.0, 11], [8.6, 12.4, 12, 11]];
 
 export class PlayerControl {
   constructor(game, el) {
@@ -96,8 +95,8 @@ export class PlayerControl {
     const f = this.game.fence;
     if (task.id === 'upgrade') return { x: 0, z: 0, r: 4.2 };
     if (task.id === 'main') { const h = f.head('main', 0.04); return { x: h.x, z: h.z, r: 2.4 }; }
-    const z = f.zone(task.id);
-    return { x: z.x + Math.cos(z.a0) * z.r, z: z.z + Math.sin(z.a0) * z.r, r: 2.6 };
+    const h = f.head(task.id, 0);
+    return { x: h.x, z: h.z, r: 2.6 };
   }
 
   trees() {
@@ -112,9 +111,9 @@ export class PlayerControl {
 
   obstacles() {
     const g = this.game, out = [];
-    out.push([0, 0, g.furnaceStage > 0 ? 2.3 : 1.2]);
+    out.push([0, 0, g.furnaceStage > 3 ? 4.2 : g.furnaceStage > 0 ? 2.3 : 1.2]);
     out.push([SITES.cabin.x, SITES.cabin.z, 2.3]);
-    out.push([SITES.mine.x, SITES.mine.z, 2.9]);
+    out.push([SITES.mine.x, SITES.mine.z, 3.4]);
     for (const tr of this.trees()) if (!tr.userData.felled) out.push([tr.position.x, tr.position.z, 0.6]);
     return out;
   }
@@ -313,9 +312,8 @@ export class PlayerControl {
     }
     const zone = g.fence.zone(task.id);
     if (task.id === 'main') g.fence.setGap(p); else { zone.prog = p; g.fence.dirty = true; }
-    const span = task.id === 'main' ? GAP[1] - GAP[0] : zone.span;
     const h = g.fence.head(task.id, p);
-    const back = g.fence.head(task.id, Math.max(0, p - 1.25 / (span * zone.r)));
+    const back = g.fence.head(task.id, Math.max(0, p - 1.25 / g.fence.len(task.id)));
     g.roll.visible = true;
     const rs = lerp(1.1, 0.7, p);
     g.roll.scale.set(rs, 1.1, rs);
@@ -368,7 +366,7 @@ export class PlayerControl {
         });
         break;
       case 'upgrade':
-        g.setFurnaceStage(4); g.furnace3.scale.set(1, 1, 1);
+        g.setFurnaceStage(4); g.furnace3.scale.set(1.3, 1.5, 1.3);
         g.temp = 14; g.hud.tempWarm = 1;
         g.fence.set('city', { state: 'closed' });
         g.zoneWarmTarget[4] = 1;
