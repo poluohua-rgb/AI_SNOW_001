@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI_SNOW_001</title>
+<link rel="icon" href="data:,">
+<link rel="preload" href="fonts/RussoOne.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/LilitaOne.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="frame">
+  <div id="stage">
+    <canvas id="gl" width="720" height="900"></canvas>
+    <canvas id="snow" width="720" height="900"></canvas>
+    <div id="hud"></div>
+    <div id="end"></div>
+    <div id="flash"></div>
+    <div id="hint"></div>
+  </div>
+</div>
+<div id="bar">
+  <button id="btn-replay" type="button">&#8635; 重播</button>
+  <button id="btn-sound" type="button">声音：关</button>
+  <button id="btn-mode" type="button" title="在按视频逐拍回放与自己操作之间切换">模式：回放</button>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

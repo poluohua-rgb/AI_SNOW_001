@@ -1,0 +1,51 @@
+@font-face { font-family: "Russo One"; src: url("fonts/RussoOne.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "Lilita One"; src: url("fonts/LilitaOne.woff2") format("woff2"); font-display: block; }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #0d1118; overflow: hidden; overscroll-behavior: none; }
+body { display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: "Russo One", system-ui, sans-serif; touch-action: none; }
+
+#frame { position: relative; flex: 0 0 auto; }
+#stage { position: absolute; left: 0; top: 0; width: 720px; height: 900px; transform-origin: 0 0; overflow: hidden; background: #dee8f0; user-select: none; -webkit-user-select: none; }
+#stage canvas#gl, #stage canvas#snow { position: absolute; left: 0; top: 0; width: 720px; height: 900px; display: block; }
+#snow { pointer-events: none; }
+#hud, #end, #flash { position: absolute; inset: 0; pointer-events: none; }
+#flash { background: #fff; opacity: 0; }
+
+.res { position: absolute; left: 44px; width: 136px; height: 44px; border-radius: 9px; background: rgba(116, 124, 134, 0.62); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.16); }
+#res-wood { top: 34px; }
+#res-coal { top: 100px; }
+.res canvas { position: absolute; left: -26px; top: -13px; width: 70px; height: 70px; }
+.res span { position: absolute; right: 14px; top: 0; line-height: 46px; font-size: 29px; color: #fff; letter-spacing: 0.2px; text-shadow: 0 2px 0 rgba(60, 66, 76, 0.75), 0 0 2px rgba(60, 66, 76, 0.6); }
+
+#thermo { position: absolute; left: 620px; top: 160px; width: 100px; height: 420px; }
+.corner-logo { position: absolute; width: 158px; height: 48px; opacity: 0.82; }
+
+#bar { flex: 0 0 auto; display: flex; gap: 8px; padding: 8px; }
+#bar button { font: 12px/1 system-ui, sans-serif; color: #c9d4e3; background: #1b2330; border: 1px solid #2c3850; border-radius: 6px; padding: 7px 10px; cursor: pointer; }
+#bar button:hover { background: #243044; }
+body.clean #bar { display: none; }
+body.clean { background: #dee8f0; }
+
+/* end card */
+#end { opacity: 0; }
+#end .scene { position: absolute; left: 0; top: 0; width: 720px; height: 900px; }
+#end .title { position: absolute; left: 110px; top: 20px; width: 500px; height: 190px; }
+#end .cta { position: absolute; left: 0; width: 720px; top: 746px; text-align: center; font-size: 49px; letter-spacing: 0.2px; -webkit-text-stroke: 1.2px #eaf4ff; color: #eef6ff;
+  background: linear-gradient(#ffffff 20%, #cfe6ff 55%, #9cc4f2 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 3px 0 rgba(40, 70, 120, 0.85)) drop-shadow(0 0 6px rgba(20, 40, 80, 0.6)); }
+#end .search { position: absolute; left: 58px; top: 826px; width: 286px; height: 40px; border-radius: 9px; background: #f7f9ff; border: 2px solid #c9d2ee; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
+#end .search span { position: absolute; left: 12px; top: 0; line-height: 36px; font-size: 17.5px; color: #8f96c6; letter-spacing: 0.3px; white-space: pre; }
+#end .search svg { position: absolute; right: 12px; top: 8px; width: 20px; height: 20px; }
+#end .badge { position: absolute; top: 826px; height: 42px; border-radius: 7px; background: #000; border: 1px solid #a6a6a6; color: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+#end .badge.apple { left: 371px; width: 140px; }
+#end .badge.google { left: 520px; width: 141px; }
+#end .badge svg { position: absolute; left: 9px; top: 6px; height: 29px; width: 26px; }
+#end .badge .small { position: absolute; left: 43px; top: 5px; font-size: 9.5px; letter-spacing: 0.1px; white-space: nowrap; }
+#end .badge .big { position: absolute; left: 42px; top: 13px; font-size: 20px; font-weight: 600; letter-spacing: -0.3px; white-space: nowrap; }
+#end .badge.google .small { font-size: 8.5px; top: 6px; left: 46px; text-transform: uppercase; }
+#end .badge.google .big { left: 45px; font-weight: 500; font-size: 19px; }
+
+#hint { position: absolute; left: 0; right: 0; bottom: 96px; text-align: center; padding: 0 30px; font: 600 22px/1.3 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; color: #fff; text-shadow: 0 2px 4px rgba(20, 40, 80, 0.85), 0 0 2px rgba(20, 40, 80, 0.9); pointer-events: none; display: none; }
+body.play #hint { display: block; }
+body.play #stage { touch-action: none; cursor: grab; }
