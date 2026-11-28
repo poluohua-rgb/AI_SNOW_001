@@ -87,7 +87,7 @@ function draw() {
   snow.draw(t, inEnd);
 }
 
-let last = 0, acc = 0, away = false;
+let last = 0, acc = 0, away = false, idle = false;
 function loop(now) {
   requestAnimationFrame(loop);
   if (!playing) return;
@@ -116,10 +116,15 @@ function loop(now) {
     if (n === maxSteps) acc = 0;
   }
   if (mode === 'play' && control.finished) sound.endCard(control.endTime);
+  /* The replay holds its last frame: draw it once, then leave the page idle. */
+  const held = mode === 'replay' && game.time >= TOTAL - 1e-6;
+  if (held && idle) return;
+  idle = held;
   draw();
 }
 
 function restart() {
+  idle = false;
   build();
   sound.begin(mode);
   acc = 0;
